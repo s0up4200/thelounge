@@ -5,6 +5,7 @@ import {switchToChannel} from "../router";
 import {ClientChan, NetChan, ClientMessage} from "../types";
 import {SharedMsg, MessageType} from "../../../shared/types/msg";
 import {ChanType} from "../../../shared/types/chan";
+import {getMessageLimit} from "../helpers/messageLimit";
 import popSrc from "../../audio/pop.wav?url";
 
 let pop;
@@ -75,18 +76,9 @@ socket.on("msg", function (data) {
 		notifyMessage(data.chan, channel, store.state.activeChannel, data.msg);
 	}
 
-	let messageLimit = 0;
+	const messageLimit = getMessageLimit(!!isActiveChannel, channel.scrolledToBottom);
 
-	if (!isActiveChannel) {
-		// If message arrives in non active channel, keep only 100 messages
-		messageLimit = 100;
-	} else if (channel.scrolledToBottom) {
-		// If message arrives in active channel, keep 1500 messages if scroll is currently at the bottom
-		// One history load may load up to 1000 messages at once if condendesed or hidden events are enabled
-		messageLimit = 1500;
-	}
-
-	if (messageLimit > 0 && channel.messages.length > messageLimit) {
+	if (channel.messages.length > messageLimit) {
 		channel.messages.splice(0, channel.messages.length - messageLimit);
 		channel.moreHistoryAvailable = true;
 	}
